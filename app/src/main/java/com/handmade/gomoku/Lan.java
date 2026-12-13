@@ -67,9 +67,6 @@ public class Lan {
     /** 房间号：一台设备有 Wi-Fi 和 10.x 两块网卡时，同一个房间会被搜到两次，靠它去重 */
     public final String roomId = Integer.toHexString((int) (Math.random() * 0xFFFFFF) + 0x100000);
 
-    /** 正常版禁止同一台手机分屏自己跟自己下；自战版才打开 */
-    public boolean allowSameDevice = true;
-
     /** 最近一次发出的整盘状态 + 对方确认到第几号，没确认就重发 */
     private volatile String lastData;
     private volatile int lastSeq;
@@ -107,8 +104,8 @@ public class Lan {
                             String peer = first.optString("name", "对方");
                             String remote = s.getInetAddress() == null
                                     ? "" : s.getInetAddress().getHostAddress();
-                            if (!allowSameDevice && isSelf(remote)) {
-                                // 同一台手机分屏自己连自己：正常版直接拒绝
+                            if (isSelf(remote)) {
+                                // 同一台手机分屏自己连自己：一律拒绝
                                 sendMsg(new JSONObject().put("t", "refuse")
                                         .put("why", "同一台手机不能自己跟自己下，请用两台设备"));
                                 closeQuietly(s);
@@ -143,7 +140,7 @@ public class Lan {
         closed = false;
         new Thread(() -> {
             try {
-                if (!allowSameDevice && isSelf(ip)) {
+                if (isSelf(ip)) {
                     listener.onGone("同一台手机不能自己跟自己下，请用两台设备");
                     return;
                 }

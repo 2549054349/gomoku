@@ -133,9 +133,7 @@ public class MainActivity extends Activity {
         tip.setText("玩法说明\n"
                 + "· 连成五个或更多即胜；225 个点全部下满、谁也没连成五个，算和棋\n"
                 + "· 每一手限时 60 秒，超时这一手作废，直接换对方下（棋盘不动）\n"
-                + (BuildConfig.ALLOW_SELF_PLAY
-                    ? "· 自战版：允许同一台手机分屏自己跟自己下\n"
-                    : "· 本版禁止同一台手机分屏自己跟自己下，请用两台设备\n")
+                + "· 本版禁止同一台手机分屏自己跟自己下，请用两台设备\n"
                 + "· 两台手机必须连同一个 Wi-Fi / 同一个路由器\n"
                 + "· 创建房间后把屏幕上显示的 IP 告诉对方，或让对方直接搜索\n"
                 + "· 如果搜不到，让对方手填你的 IP\n\n"
@@ -324,7 +322,6 @@ public class MainActivity extends Activity {
         seq = 0;
         lan = new Lan();
         lan.setRoomName(roomLabel());
-        lan.allowSameDevice = BuildConfig.ALLOW_SELF_PLAY;
 
         String ip = Lan.localIp();
         String tip = ip == null
@@ -466,7 +463,7 @@ public class MainActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         TextView n = new TextView(this);
-        boolean self = !BuildConfig.ALLOW_SELF_PLAY && ip != null && ip.equals(Lan.localIp());
+        boolean self = ip != null && ip.equals(Lan.localIp());
         n.setText(self ? name + "（本机）" : name);
         n.setTextColor(0xFFE2E8F0);
         ts(n, 14);
@@ -495,7 +492,7 @@ public class MainActivity extends Activity {
 
     private void joinAt(String ip) {
         closeSheet();
-        if (!BuildConfig.ALLOW_SELF_PLAY && ip != null && ip.equals(Lan.localIp())) {
+        if (ip != null && ip.equals(Lan.localIp())) {
             toast("这是本机自己，不能对自己下；请用两台设备");
             return;
         }
@@ -505,7 +502,6 @@ public class MainActivity extends Activity {
         seq = 0;
         lan = new Lan();
         lan.setRoomName(roomLabel());
-        lan.allowSameDevice = BuildConfig.ALLOW_SELF_PLAY;
         waitSheet("正在连接 " + ip + " …");
         lan.join(ip, new UiListener());
     }

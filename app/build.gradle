@@ -15,10 +15,7 @@ def bumped = false
 // 这样它和正常版能同时装在一台手机上，互不覆盖。默认关闭，正常出包不受影响。
 def bigFont = (project.findProperty('bigFont') ?: 'false').toString() == 'true'
 
-// 同一台手机分屏自己跟自己下：默认禁止（正常版），-PselfPlay 打开才允许。
-// 自战要两个包，所以 -PselfTag=1 / -PselfTag=2 出「自战1」「自战2」，包名不同、能装一台手机里。
-def selfPlay = (project.findProperty('selfPlay') ?: 'false').toString() == 'true'
-def selfTag = (project.findProperty('selfTag') ?: '1').toString()
+// 同一台手机分屏自己跟自己下：一律禁止，只做两台设备联机。
 // 一次出多个变体时用 -PnoBump，让它们共用同一个版本号
 def noBump = (project.findProperty('noBump') ?: 'false').toString() == 'true'
 
@@ -35,13 +32,10 @@ android {
         resValue "string", "build_version", "v${vName}"
         // 大字版只放大 20%，够看清又不至于字大得把棋盘挤小
         buildConfigField "float", "UI_SCALE", bigFont ? "1.2f" : "1.0f"
-        buildConfigField "boolean", "ALLOW_SELF_PLAY", selfPlay ? "true" : "false"
         def label = bigFont ? "五子棋 大字" : "五子棋"
-        if (selfPlay) label = "五子棋 自战" + selfTag
         manifestPlaceholders = [appLabel: label]
         def suffix = ""
         if (bigFont) suffix += ".mom"
-        if (selfPlay) suffix += ".self" + selfTag
         if (!suffix.isEmpty()) applicationIdSuffix suffix
     }
 
@@ -58,8 +52,8 @@ android {
 // 每出一次包算一个版本：versionName +0.1，versionCode +1
 tasks.matching { it.name == 'packageDebug' || it.name == 'packageRelease' }.all { t ->
     t.doLast {
-        // 字体变体、自战变体都是同一套代码，不占版本号，避免同一版出好几个号
-        if (bigFont || selfPlay || noBump) {
+        // 字体变体和 -PnoBump 都是同一套代码，不占版本号，避免同一版出好几个号
+        if (bigFont || noBump) {
             println "变体包，版本仍为 v${vName}（code ${vCode}），不递增"
             return
         }

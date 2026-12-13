@@ -14,7 +14,7 @@
 - **每一手限时 60 秒**：超时这一手作废、棋盘不动，直接换对方下（只由持棋一方执行，不会两边各跳一次）
 - **和棋**：225 个点全部下满、谁也没连成五个，判和棋
 - **认输 / 再来一局 / 回大厅**：输赢卡片必须选一个按钮，点空白处关不掉
-- **大字版、自战版**：同一份代码打 4 个包，包名不同可以装在一台手机上
+- **大字版**：同一份代码打 2 个包，包名不同可以装在一台手机上
 
 ## 规则
 
@@ -32,20 +32,18 @@
 - **可靠传输**：接收方回 `ack`，发送方每秒重发没被 ack 的状态，弱网下也不会卡住。
 - **自动发现**：UDP `32201` 广播。应答格式 `GOMOKU!<roomId>|<roomName>`，用随机 roomId 去重——同一台手机有 Wi-Fi 和 10.x 两张网卡时，同一个房间不会被报成两个。同一房间多个地址时优先保留与本机同 `/24` 的地址。
 - **排除假房间**：家用路由器会对任意地址应 SYN，所以扫到 TCP 能连不能算数。加入方先发 `probe`，真房主回 `pong`（带 roomId、房间名）才计入结果。
-- **同机自战**：房主侧比较 `getInetAddress()` 与本机 IP，加入侧比较目标 IP 与 `localIp()`；正常版禁止同机自战，自战版放行。
+- **禁止同机自战**：房主侧比较 `getInetAddress()` 与本机 IP，加入侧比较目标 IP 与 `localIp()`，同一台手机分屏连自己被直接拒绝，只做两台设备联机
 
-## 4 个变体怎么打
+## 两个包怎么打
 
-同一份源码，靠 `applicationIdSuffix` 区分，**共用同一个版本号**（变体加 `-PnoBump`，不占号）：
+同一份源码，靠 `applicationIdSuffix` 区分，**共用同一个版本号**（大字版加 `-PnoBump`，不占号）：
 
 | 包 | applicationId | 差异 |
 |---|---|---|
-| 五子棋 | `com.handmade.gomoku` | 正常版，禁止同机自战 |
-| 五子棋 大字 | `com.handmade.gomoku.mom` | `-PbigFont=true`，字号 ×1.2，禁止同机自战 |
-| 五子棋 自战1 | `com.handmade.gomoku.self1` | `-PselfPlay=true -PselfTag=1`，允许同机自战 |
-| 五子棋 自战2 | `com.handmade.gomoku.self2` | `-PselfPlay=true -PselfTag=2`，允许同机自战 |
+| 五子棋 | `com.handmade.gomoku` | 正常版 |
+| 五子棋 大字 | `com.handmade.gomoku.mom` | `-PbigFont=true`，字号 ×1.2 |
 
-`BuildConfig.ALLOW_SELF_PLAY` 只在 5 处生效（大厅提示文案、`Lan.allowSameDevice` 两处、搜索列表标「（本机）」、`joinAt` 拒绝逻辑），其余代码完全相同。
+两个包都禁止同一台手机分屏自己跟自己下，只做两台设备联机。`BuildConfig.UI_SCALE` 是两者唯一的代码差异（1.0 / 1.2），其余完全相同。
 
 ## 构建
 
@@ -54,16 +52,14 @@
 cd <项目目录>
 source <你的 toolchain>/env.sh
 
-# 先出变体（-PnoBump 保证不占版本号）
+# 先出大字版（-PnoBump 保证不占版本号）
 gradle assembleDebug --no-daemon -q -PbigFont=true -PnoBump=true
-gradle assembleDebug --no-daemon -q -PselfPlay=true -PselfTag=1 -PnoBump=true
-gradle assembleDebug --no-daemon -q -PselfPlay=true -PselfTag=2 -PnoBump=true
 
 # 最后出正常版，这一次会推进版本号
 gradle assembleDebug --no-daemon -q
 ```
 
-产物在 `app/build/outputs/apk/debug/app-debug.apk`。版本号由根目录 `version.properties` 的 `code` / `name` 控制：每出一次真正的包 `name` +0.1（满 .9 进位，1.9 → 2.0），`code = 主版本×10 + 次版本`，出包后自动递增；字体变体和自战变体不占版本号。当前为 v1.6（code 16）。
+产物在 `app/build/outputs/apk/debug/app-debug.apk`。版本号由根目录 `version.properties` 的 `code` / `name` 控制：每出一次真正的包 `name` +0.1（满 .9 进位，1.9 → 2.0），`code = 主版本×10 + 次版本`，出包后自动回写下一次的号。当前为 v1.7（code 17）；文件里存的是下一次出包用的 v1.8（code 18）。
 
 ## 已知限制
 
@@ -82,6 +78,7 @@ gradle assembleDebug --no-daemon -q
 | v1.4 | 输赢卡片不可点外部关闭，认输后不能接着下 |
 | v1.5 | 黑棋在深色棋盘上提亮，加 60 秒一手限时 |
 | v1.6 | 明确和棋：满盘无人连五判和棋；认输不再被当成和棋显示；和棋/结束后停表 |
+| v1.7 | 去掉自战变体（只留正常版和大字版），同机自战一律拒绝 |
 
 ## 许可
 
