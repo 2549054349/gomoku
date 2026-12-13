@@ -1,0 +1,83 @@
+plugins { id 'com.android.application' }
+
+// 版本规则：versionName 每次出包 +0.1，满 .9 进位（1.9 → 2.0）；
+// versionCode = 主×10+次，和小版本号一一对应，方便核对
+def vFile = rootProject.file('version.properties')
+def vProps = new Properties()
+if (vFile.exists()) {
+    vFile.withInputStream { vProps.load(it) }
+}
+def vCode = (vProps.getProperty('code', '10')).toInteger()
+def vName = (vProps.getProperty('name', '1.0'))
+def bumped = false
+
+// 大字版是临时给家里长辈用的：-PbigFont 打开，只放大文字，包名加 .mom 后缀，
+// 这样它和正常版能同时装在一台手机上，互不覆盖。默认关闭，正常出包不受影响。
+def bigFont = (project.findProperty('bigFont') ?: 'false').toString() == 'true'
+
+// 同一台手机分屏自己跟自己下：默认禁止（正常版），-PselfPlay 打开才允许。
+// 自战要两个包，所以 -PselfTag=1 / -PselfTag=2 出「自战1」「自战2」，包名不同、能装一台手机里。
+def selfPlay = (project.findProperty('selfPlay') ?: 'false').toString() == 'true'
+def selfTag = (project.findProperty('selfTag') ?: '1').toString()
+// 一次出多个变体时用 -PnoBump，让它们共用同一个版本号
+def noBump = (project.findProperty('noBump') ?: 'false').toString() == 'true'
+
+android {
+    namespace 'com.handmade.gomoku'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.handmade.gomoku"
+        minSdk 24
+        targetSdk 35
+        versionCode vCode
+        versionName vName
+        resValue "string", "build_version", "v${vName}"
+        // 大字版只放大 20%，够看清又不至于字大得把棋盘挤小
+        buildConfigField "float", "UI_SCALE", bigFont ? "1.2f" : "1.0f"
+        buildConfigField "boolean", "ALLOW_SELF_PLAY", selfPlay ? "true" : "false"
+        def label = bigFont ? "五子棋 大字" : "五子棋"
+        if (selfPlay) label = "五子棋 自战" + selfTag
+        manifestPlaceholders = [appLabel: label]
+        def suffix = ""
+        if (bigFont) suffix += ".mom"
+        if (selfPlay) suffix += ".self" + selfTag
+        if (!suffix.isEmpty()) applicationIdSuffix suffix
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+// 每出一次包算一个版本：versionName +0.1，versionCode +1
+tasks.matching { it.name == 'packageDebug' || it.name == 'packageRelease' }.all { t ->
+    t.doLast {
+        // 字体变体、自战变体都是同一套代码，不占版本号，避免同一版出好几个号
+        if (bigFont || selfPlay || noBump) {
+            println "变体包，版本仍为 v${vName}（code ${vCode}），不递增"
+            return
+        }
+        if (bumped) return
+        bumped = true
+        def parts = vName.split("\\.")
+        int major = Integer.parseInt(parts[0])
+        int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0
+        minor++
+        if (minor > 9) {
+            minor = 0
+            major++
+        }
+        def nextCode = vCode + 1
+        def nextName = "${major}.${minor}"
+        vProps.setProperty('code', nextCode.toString())
+        vProps.setProperty('name', nextName)
+        vFile.withWriter { w -> vProps.store(w, '每出一次包 +0.1，满 .9 进位；code = 主×10+次，每次 +1') }
+        println "本次出包 v${vName}（code ${vCode}），下次为 v${nextName}（code ${nextCode}）"
+    }
+}

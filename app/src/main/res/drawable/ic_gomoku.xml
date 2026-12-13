@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 深色底 -->
+    <path
+        android:fillColor="#0B1220"
+        android:pathData="M0,26 a26,26 0 0 1 26,-26 h56 a26,26 0 0 1 26,26 v56 a26,26 0 0 1 -26,26 h-56 a26,26 0 0 1 -26,-26 z" />
+
+    <!-- 棋盘格线 -->
+    <path android:fillColor="#22D3EE" android:fillAlpha="0.35" android:pathData="M30,34 h48 v1.6 h-48 z" />
+    <path android:fillColor="#22D3EE" android:fillAlpha="0.35" android:pathData="M30,50.7 h48 v1.6 h-48 z" />
+    <path android:fillColor="#22D3EE" android:fillAlpha="0.35" android:pathData="M30,67.4 h48 v1.6 h-48 z" />
+    <path android:fillColor="#22D3EE" android:fillAlpha="0.35" android:pathData="M34,31 h1.6 v46 h-1.6 z" />
+    <path android:fillColor="#22D3EE" android:fillAlpha="0.35" android:pathData="M50.7,31 h1.6 v46 h-1.6 z" />
+    <path android:fillColor="#22D3EE" android:fillAlpha="0.35" android:pathData="M67.4,31 h1.6 v46 h-1.6 z" />
+
+    <!-- 黑子 -->
+    <path
+        android:fillColor="#182537"
+        android:strokeColor="#22D3EE"
+        android:strokeWidth="2.2"
+        android:pathData="M30.5,43 a12.5,12.5 0 1,1 25,0 a12.5,12.5 0 1,1 -25,0 z" />
+
+    <!-- 白子 -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:strokeColor="#8FA0B5"
+        android:strokeWidth="1.6"
+        android:pathData="M53,65 a12.5,12.5 0 1,1 25,0 a12.5,12.5 0 1,1 -25,0 z" />
+</vector>
